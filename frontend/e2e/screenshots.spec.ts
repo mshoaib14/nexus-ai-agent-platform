@@ -40,7 +40,7 @@ test("README screenshots", async ({ page }) => {
   await expect(page.getByText("Needs approval").filter({ visible: true }).first()).toBeVisible();
   await shoot(page, "task-awaiting-approval");
 
-  await page.getByLabel("Comment (optional)").fill("Approved, Maria is a key account");
+  await page.getByRole("textbox", { name: "Comment (optional)" }).fill("Approved, Maria is a key account");
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("Completed").filter({ visible: true }).first()).toBeVisible();
   await shoot(page, "task-completed");

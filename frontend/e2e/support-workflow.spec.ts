@@ -49,7 +49,7 @@ test("a support lead triages an inbox, approves one alert and rejects another", 
   // Approve from the task page: the alert is delivered and the run finishes.
   const taskUrl = page.url();
   const taskId = taskUrl.split("/").pop()!;
-  await page.getByLabel("Comment (optional)").fill("Go ahead");
+  await page.getByRole("textbox", { name: "Comment (optional)" }).fill("Go ahead");
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(visibleText(page, "Completed").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Result" })).toBeVisible();
@@ -66,7 +66,7 @@ test("a support lead triages an inbox, approves one alert and rejects another", 
   const secondTaskId = page.url().split("/").pop()!;
   await page.getByRole("link", { name: "Approvals" }).first().click();
   await expect(visibleText(page, "Notify team channel")).toBeVisible();
-  await page.getByLabel("Comment (optional)").filter({ visible: true }).fill("Already called her");
+  await page.getByRole("textbox", { name: "Comment (optional)" }).fill("Already called her");
   await page.getByRole("button", { name: "Reject" }).filter({ visible: true }).click();
   await expect(page.getByText("Nothing waiting for approval")).toBeVisible();
   await page.goto(`/tasks/${secondTaskId}`);
