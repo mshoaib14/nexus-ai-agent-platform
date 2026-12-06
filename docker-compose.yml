@@ -1,5 +1,8 @@
 name: nexus
 
+# Local development and demo stack. Not hardened for production: it allows webhooks to
+# private addresses so approved team alerts can reach the webhook-sink service.
+
 services:
   db:
     image: postgres:17-alpine
@@ -17,6 +20,49 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus}@db:5432/${POSTGRES_DB:-nexus}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me-0123456789}
+      ALLOW_PRIVATE_WEBHOOK_HOSTS: "true"
+      # End-to-end tests sign up many users from one address; raise this for them only.
+      RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://backend:8000
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    ports:
+      - "3000:3000"
+
+  # Stands in for a Slack channel: open http://localhost:8080 to see approved team alerts.
+  webhook-sink:
+    build: ./webhook-sink
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
 
 volumes:
   pgdata:
