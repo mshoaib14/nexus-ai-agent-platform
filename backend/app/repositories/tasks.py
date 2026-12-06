@@ -50,6 +50,15 @@ class TaskRepository:
         self.db.commit()
         return claimed is not None
 
+    def recent(self, workspace_id: uuid.UUID, limit: int) -> Sequence[Task]:
+        statement = (
+            select(Task)
+            .where(Task.workspace_id == workspace_id)
+            .order_by(Task.created_at.desc())
+            .limit(limit)
+        )
+        return self.db.scalars(statement).all()
+
     def count_by_status(self, workspace_id: uuid.UUID, since: datetime) -> dict[str, int]:
         rows = self.db.execute(
             select(Task.status, func.count())

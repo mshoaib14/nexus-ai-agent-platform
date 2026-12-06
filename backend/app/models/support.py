@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, Timestamps, UUIDPrimaryKey, enum_check
 from app.models.enums import FollowUpStatus, IssueCategory, IssueStatus, Urgency
@@ -43,6 +43,8 @@ class FollowUp(UUIDPrimaryKey, Timestamps, Base):
     priority: Mapped[str] = mapped_column(String(20), nullable=False)
     due_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=FollowUpStatus.OPEN.value)
+
+    issue: Mapped[SupportIssue | None] = relationship(lazy="joined")
 
     __table_args__ = (
         CheckConstraint(enum_check("priority", Urgency), name="priority_valid"),

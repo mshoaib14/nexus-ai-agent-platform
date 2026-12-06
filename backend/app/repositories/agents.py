@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.agent import Agent
@@ -34,3 +34,7 @@ class AgentRepository:
         if not include_archived:
             statement = statement.where(Agent.is_active.is_(True))
         return paginate(self.db, statement.order_by(Agent.is_active.desc(), Agent.name), page)
+
+    def count_active(self, workspace_id: uuid.UUID) -> int:
+        statement = select(func.count()).where(Agent.workspace_id == workspace_id, Agent.is_active.is_(True))
+        return self.db.scalar(statement) or 0
