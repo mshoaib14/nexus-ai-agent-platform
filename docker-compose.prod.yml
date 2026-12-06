@@ -1,0 +1,54 @@
+# Production overrides for a single server.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy is published. It terminates HTTPS for APP_DOMAIN and forwards to the
+# frontend; the API and the database stay on the internal network.
+
+services:
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+  backend:
+    ports: !reset []
+    environment:
+      ENVIRONMENT: production
+      LOG_JSON: "true"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      CORS_ORIGINS: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      # Team webhooks must be public HTTPS URLs in production.
+      ALLOW_PRIVATE_WEBHOOK_HOSTS: "false"
+      RATE_LIMIT_AUTH_PER_MINUTE: "10"
+      # Requests only reach the API through Caddy and the frontend.
+      TRUST_PROXY_HEADERS: "true"
+
+  frontend:
+    ports: !reset []
+    environment:
+      SESSION_COOKIE_SECURE: "true"
+
+  # The development webhook sink is not part of a production deployment.
+  webhook-sink:
+    profiles: ["dev"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

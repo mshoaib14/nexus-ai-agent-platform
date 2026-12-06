@@ -1,0 +1,18 @@
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Task input is capped by the API as well; this stops oversized bodies early.
+	request_body {
+		max_size 1MB
+	}
+
+	reverse_proxy frontend:3000
+}

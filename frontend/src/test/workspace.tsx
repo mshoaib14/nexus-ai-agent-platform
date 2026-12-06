@@ -9,7 +9,7 @@ import type { Role } from "@/features/workspaces/types";
 
 export const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 
-export function workspaceValue(role: Role = "owner"): WorkspaceContextValue {
+function workspaceValue(role: Role = "owner"): WorkspaceContextValue {
   const membership = { workspace_id: WORKSPACE_ID, workspace_name: "Support Team", role };
   return {
     profile: {

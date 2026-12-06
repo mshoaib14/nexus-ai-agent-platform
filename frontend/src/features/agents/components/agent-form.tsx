@@ -14,7 +14,7 @@ import { agentsApi } from "../services/agents-api";
 import type { Agent } from "../types";
 import { ToolPicker } from "./tool-picker";
 
-export const SUPPORT_TRIAGE_TEMPLATE = `You triage customer support messages for our team.
+const SUPPORT_TRIAGE_TEMPLATE = `You triage customer support messages for our team.
 For each complaint: check whether the same customer already has an open issue, otherwise log a new issue with the right category and urgency.
 Create a follow-up for high and critical issues, and alert the team channel about critical ones.
 Finish with a short summary of what you did for each complaint.`;
