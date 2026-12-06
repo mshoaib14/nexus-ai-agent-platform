@@ -1,8 +1,8 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, Text, and_, func
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.db.base import Base, Timestamps, UUIDPrimaryKey, enum_check
 from app.models.enums import FollowUpStatus, IssueCategory, IssueStatus, Urgency
@@ -43,6 +43,11 @@ class FollowUp(UUIDPrimaryKey, Timestamps, Base):
     priority: Mapped[str] = mapped_column(String(20), nullable=False)
     due_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=FollowUpStatus.OPEN.value)
+
+    # Judged by the database's calendar date, the same one used to set due dates.
+    is_overdue: Mapped[bool] = column_property(
+        and_(status == FollowUpStatus.OPEN.value, due_date < func.current_date())
+    )
 
     issue: Mapped[SupportIssue | None] = relationship(lazy="joined")
 

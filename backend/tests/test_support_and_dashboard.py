@@ -99,6 +99,9 @@ def test_dashboard_counts_real_work(
     stored.due_date = date.today() - timedelta(days=2)
     db.commit()
 
+    overdue_flags = {f["id"]: f["is_overdue"] for f in items(client, owner, "/follow-ups")}
+    assert [fid for fid, overdue in overdue_flags.items() if overdue] == [high_follow_up["id"]]
+
     response = client.get(owner.url("/dashboard"), headers=owner.headers)
 
     assert response.status_code == 200

@@ -38,4 +38,5 @@ class SupportService:
             raise NotFoundError("Follow-up not found")
         follow_up.status = status.value
         self.db.commit()
+        self.db.refresh(follow_up)  # reload is_overdue, which the database computes
         return follow_up

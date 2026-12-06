@@ -39,6 +39,7 @@ class FollowUpOut(ApiModel):
     priority: Urgency
     due_date: date | None
     status: FollowUpStatus
+    is_overdue: bool
     created_at: datetime
     updated_at: datetime
 
