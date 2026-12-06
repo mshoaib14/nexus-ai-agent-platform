@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.middleware.request_context import request_context
+from app.workers.task_worker import fail_interrupted_tasks
 
 logger = logging.getLogger("app")
 
@@ -19,6 +20,7 @@ logger = logging.getLogger("app")
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    fail_interrupted_tasks()
     logger.info(
         "Nexus API started", extra={"environment": settings.environment, "ai_provider": settings.ai_provider}
     )

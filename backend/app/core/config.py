@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     ai_temperature: float = Field(default=0.1, ge=0, le=2)
     ai_request_timeout_seconds: float = Field(default=60, gt=0)
 
-    max_agent_steps: int = Field(default=12, ge=2, le=50)
+    max_agent_steps: int = Field(default=25, ge=2, le=50)
     max_task_input_chars: int = Field(default=20_000, ge=100)
 
     webhook_timeout_seconds: float = Field(default=10, gt=0)

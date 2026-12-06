@@ -16,6 +16,7 @@ from app.models.user import User
 from app.models.workspace import WorkspaceMember
 from app.repositories.users import UserRepository
 from app.repositories.workspaces import WorkspaceRepository
+from app.workers.task_worker import process_task
 
 DbSession = Annotated[Session, Depends(get_db)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -82,3 +83,14 @@ def limit_by_user(scope: str, limit_setting: str) -> Callable[..., None]:
         rate_limiter.check(f"{scope}:user:{user.id}", getattr(settings, limit_setting))
 
     return dependency
+
+
+TaskDispatcher = Callable[[uuid.UUID], None]
+
+
+def get_task_dispatcher() -> TaskDispatcher:
+    """The function that runs a queued task after the response is sent; tests swap it out."""
+    return process_task
+
+
+Dispatcher = Annotated[TaskDispatcher, Depends(get_task_dispatcher)]

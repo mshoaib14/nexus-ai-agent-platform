@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, Timestamps, UUIDPrimaryKey, enum_check
 from app.models.agent import Agent
 from app.models.enums import ApprovalStatus, StepKind, StepStatus, TaskStatus
+from app.models.user import User
 
 
 class Task(UUIDPrimaryKey, Timestamps, Base):
@@ -41,6 +42,7 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     agent: Mapped[Agent] = relationship(lazy="joined", foreign_keys=[agent_id], viewonly=True)
+    created_by: Mapped[User | None] = relationship(lazy="joined")
     steps: Mapped[list["ExecutionStep"]] = relationship(
         order_by="ExecutionStep.position", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -102,6 +104,7 @@ class ApprovalRequest(UUIDPrimaryKey, Timestamps, Base):
 
     task: Mapped[Task] = relationship(lazy="joined", foreign_keys=[task_id], viewonly=True)
     step: Mapped[ExecutionStep] = relationship(lazy="joined")
+    decided_by: Mapped[User | None] = relationship(lazy="joined")
 
     __table_args__ = (
         ForeignKeyConstraint(
