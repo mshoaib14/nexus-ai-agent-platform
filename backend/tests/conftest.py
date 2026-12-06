@@ -1,6 +1,9 @@
+import json
 import os
+import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -128,3 +131,71 @@ def register(client: TestClient) -> RegisterAccount:
 
 def error_code(response: Any) -> str:
     return str(response.json()["error"]["code"])
+
+
+SUPPORT_INSTRUCTIONS = (
+    "You triage customer complaints. Log each distinct problem, create follow-ups for urgent ones "
+    "and alert the team about critical issues."
+)
+ALL_TOOLS = ["create_follow_up", "log_issue", "notify_team", "search_issues"]
+
+
+CreateAgent = Callable[..., dict[str, Any]]
+
+
+@pytest.fixture
+def create_agent(client: TestClient) -> CreateAgent:
+    def create(
+        account: Account, name: str = "Support triage", tools: list[str] | None = None
+    ) -> dict[str, Any]:
+        response = client.post(
+            account.url("/agents"),
+            headers=account.headers,
+            json={
+                "name": name,
+                "instructions": SUPPORT_INSTRUCTIONS,
+                "allowed_tools": ALL_TOOLS if tools is None else tools,
+            },
+        )
+        assert response.status_code == 201, response.text
+        result: dict[str, Any] = response.json()
+        return result
+
+    return create
+
+
+class WebhookReceiver:
+    """A real HTTP server on localhost that records the notifications it receives."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self.status_code = 200
+        receiver = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length", 0))
+                receiver.requests.append(json.loads(self.rfile.read(length)))
+                self.send_response(receiver.status_code)
+                self.end_headers()
+
+            def log_message(self, *_: Any) -> None:
+                return
+
+        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/hooks/team"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+    def __enter__(self) -> "WebhookReceiver":
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def webhook_receiver() -> Iterator[WebhookReceiver]:
+    with WebhookReceiver() as receiver:
+        yield receiver

@@ -25,4 +25,5 @@ class Agent(UUIDPrimaryKey, Timestamps, Base):
     __table_args__ = (
         # Target of the (agent_id, workspace_id) foreign key on tasks.
         UniqueConstraint("id", "workspace_id", name="uq_agents_id_workspace"),
+        UniqueConstraint("workspace_id", "name", name="uq_agents_workspace_name"),
     )

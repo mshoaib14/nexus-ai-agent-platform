@@ -70,6 +70,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_agents")),
         sa.UniqueConstraint("id", "workspace_id", name="uq_agents_id_workspace"),
+        sa.UniqueConstraint("workspace_id", "name", name="uq_agents_workspace_name"),
     )
     op.create_index(op.f("ix_agents_workspace_id"), "agents", ["workspace_id"], unique=False)
     op.create_table(
